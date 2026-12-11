@@ -31,7 +31,7 @@ y `GET /salud` debe devolver `"estado":"ok"`.
 
 - Recuperación por palabras clave, sin embeddings (D-01).
 - No distingue el sentido de una palabra (LIM-01).
-
+  
 ## Problemas frecuentes
 
 - El puerto 8000 está ocupado: detén el otro programa o cambia el

@@ -6,14 +6,17 @@ Uso:
 Se ejecuta desde la raiz del repositorio.
 """
 
+import contextlib
 import json
 import sys
+import os
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from ejemplos_api import EJEMPLOS
+from ejemplos_api import EJEMPLOS, SALUD_CAMPOS
 from servicio.main import app
+from servicio.logica import PEDIDOS
 
 SALIDA = Path("docs/api.md")
 BASE = "http://127.0.0.1:8000"
@@ -164,6 +167,67 @@ def documento():
             )
     lineas += seccion_errores(spec)
     return "\n".join(lineas)
+
+
+@contextlib.contextmanager
+def con_entorno(entorno):
+    """Fija variables de entorno y las restaura al salir."""
+    antes = {n: os.environ.get(n) for n in entorno}
+    for nombre, valor in entorno.items():
+        if valor is None:
+            os.environ.pop(nombre, None)
+        else:
+            os.environ[nombre] = valor
+    try:
+        yield
+    finally:
+        for nombre, valor in antes.items():
+            if valor is None:
+                os.environ.pop(nombre, None)
+            else:
+                os.environ[nombre] = valor
+ 
+ 
+def condicion(ej):
+    """Frase que dice con que variables se obtiene el ejemplo."""
+    partes = [
+        f"sin `{n}`" if v is None else f"con `{n}={v}`"
+        for n, v in ej.get("entorno", {}).items()
+    ]
+    if not partes:
+        return None
+    unidas = " y ".join(partes)
+    return f"Se obtiene arrancando el servicio {unidas}."
+ 
+ 
+def python_de(ej):
+    """El mismo ejemplo como una linea de Python."""
+    url = f"{BASE}{ej['ruta']}"
+    if "json" in ej:
+        llamada = f"httpx2.post('{url}', json={ej['json']!r})"
+    else:
+        llamada = f"httpx2.get('{url}')"
+    return (
+        'python -c "import httpx2; '
+        f'r = {llamada}; print(r.status_code, r.json())"'
+    )
+
+def datos_extra(ruta):
+    """Tablas que el contrato no tiene y quien usa la API necesita."""
+    if ruta == "/salud":
+        lineas = ["**Campos de la respuesta**", ""]
+        lineas.append("| Campo | Significado |")
+        lineas.append("|-------|-------------|")
+        for nombre, texto in SALUD_CAMPOS.items():
+            lineas.append(f"| `{nombre}` | {texto} |")
+        return lineas + [""]
+    if ruta.startswith("/envios/"):
+        lineas = ["**Pedidos que existen (datos simulados)**", ""]
+        lineas += ["| Pedido | Estado |", "|--------|--------|"]
+        for pedido, estado in PEDIDOS.items():
+            lineas.append(f"| `{pedido}` | {estado} |")
+        return lineas + ["", "Cualquier otro pedido da 404.", ""]
+    return []
 
 def main(argumentos):
     faltan = sin_ejemplos(app.openapi())

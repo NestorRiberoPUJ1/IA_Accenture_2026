@@ -32,6 +32,22 @@ Respuesta: estado **200**.
 }
 ```
 
+#### E-08. El servicio pide un modelo que no esta disponible
+
+```
+curl -s http://127.0.0.1:8000/salud
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "estado": "ok",
+  "entorno": "desarrollo",
+  "modelo": "sin clave"
+}
+```
+
 ## GET /envios/{pedido_id}
 
 Consultar el estado de un envio.
@@ -49,6 +65,7 @@ Consultar el estado de un envio.
 | 200 | Respuesta correcta. |
 | 404 | El recurso no existe. |
 | 422 | Entrada invalida. |
+| 503 | El modelo no esta disponible. |
 
 **Ejemplos**
 
@@ -177,6 +194,25 @@ Respuesta: estado **422**.
       "campo": "pregunta",
       "problema": "Field required"
     }
+  ]
+}
+```
+
+#### E-09. Una consulta cuando el modelo no esta disponible
+
+```
+curl -s -X POST http://127.0.0.1:8000/consultas \
+  -H "Content-Type: application/json" \
+  -d '{"pregunta": "Cual es el plazo para devolver?"}'
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "respuesta": "Tienes 30 dias desde la compra para devolver.",
+  "fuentes": [
+    "manual.pdf"
   ]
 }
 ```

@@ -23,6 +23,10 @@ ERRORES = {
         "description": "El recurso no existe.",
     },
     422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
+    503: {
+        "model": ErrorRespuesta,
+        "description": "El modelo no esta disponible.",
+    },
 }
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
